@@ -5,7 +5,7 @@ const Booking = require('../models/Booking');
 const httpError = require('../utils/httpError');
 const { BOOKING_STATUS, POOL_STATUS } = require('../constants/statuses');
 const { matchesPool, joinPool, createPoolForBooking } = require('../services/pooling.service');
-const lifecycle = require('./services/poolLifecycle.service');
+const lifecycle = require('../services/poolLifecycle.service');
 const { validateTeslaInput } = require('../validators/driver.validators');
 
 function serializeTesla(tesla) {
