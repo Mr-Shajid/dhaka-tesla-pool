@@ -6,6 +6,7 @@ const {
   listMyBookings,
   getBooking,
   cancelBooking,
+  getBookingEvents,
 } = require('../controllers/booking.controller');
 
 const router = express.Router();
@@ -17,5 +18,6 @@ router.post('/', createBooking);
 router.get('/', listMyBookings);
 router.get('/:id', getBooking);
 router.post('/:id/cancel', cancelBooking);
+router.get('/:id/events', getBookingEvents);
 
 module.exports = router;

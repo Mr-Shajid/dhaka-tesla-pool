@@ -129,10 +129,25 @@ async function cancelBooking(req, res) {
   res.json({ booking: serializeBooking(cancelled) });
 }
 
+async function getBookingEvents(req, res) {
+  const booking = await findOwnBooking(req);
+  if (!booking) throw httpError(404, 'Booking not found');
+
+  const events = await RideEvent.find({ bookingId: booking._id }).sort({ at: 1 });
+  res.json({
+    events: events.map((event) => ({
+      fromStatus: event.fromStatus,
+      toStatus: event.toStatus,
+      at: event.at,
+    })),
+  });
+}
+
 module.exports = {
   estimateFare,
   createBooking,
   listMyBookings,
   getBooking,
   cancelBooking,
+  getBookingEvents,
 };
