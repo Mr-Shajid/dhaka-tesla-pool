@@ -4,6 +4,7 @@ const healthRoutes = require('./routes/health.routes');
 const authRoutes = require('./routes/auth.routes');
 const zoneRoutes = require('./routes/zone.routes');
 const bookingRoutes = require('./routes/booking.routes');
+const driverRoutes = require('./routes/driver.routes');
 
 const app = express();
 
@@ -15,6 +16,8 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/zones', zoneRoutes);
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/driver', driverRoutes);
+
 // 404 handler
 app.use((req,res) => {
     res.status(404).json({ message: "Router not found" });
