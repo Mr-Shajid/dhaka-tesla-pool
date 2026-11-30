@@ -21,6 +21,15 @@ export const STATUS_LABELS = {
   CANCELLED: 'Cancelled',
 };
 
+
+export const POOL_LABELS = {
+  ACCEPTED: 'Heading to pickup',
+  DRIVER_ARRIVED: 'Waiting at pickup',
+  STARTED: 'Trip in progress',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+
 export const STEPS = ['REQUESTED', 'MATCHED', 'DRIVER_ARRIVED', 'STARTED', 'COMPLETED'];
 export const ACTIVE_STATUSES = ['REQUESTED', 'MATCHED', 'DRIVER_ARRIVED', 'STARTED'];
 export const CANCELLABLE_STATUSES = ['REQUESTED', 'MATCHED', 'DRIVER_ARRIVED'];
