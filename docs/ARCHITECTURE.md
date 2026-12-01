@@ -20,8 +20,7 @@ flowchart LR
 
 - **Frontend:** React (Vite) + React Router. Polls the API every few seconds for status (no WebSockets in the MVP).
 - **Backend:** Node.js + Express. Business rules live in `services/`, never in controllers or the UI.
-- **Database:** MongoDB (Atlas free tier in production, a container in `docker compose`).
-- **Docker:** `web` (static build served by nginx), `api`, `mongo`.
+- **Database:** MongoDB (Atlas free tier, separate databases for development, testing and production).
 - **Deployment:** Vercel (frontend), Render free (API), Atlas free (DB).
 
 No Redis, queues, microservices or Kubernetes: nothing in the MVP needs them.
@@ -33,7 +32,7 @@ No Redis, queues, microservices or Kubernetes: nothing in the MVP needs them.
 | MongoDB + Mongoose | Postgres/MySQL | A Tesla's free seats is one number; a single conditional update changes it atomically, so no multi-document transactions are needed | Heavy reporting/joins, or strict relational constraints become the main risk |
 | Express | NestJS, Fastify | Small API, quick to read and explain | The codebase grows large and needs enforced module structure |
 | REST | GraphQL | Few resources and fixed screens; simple to test | Many clients needing different shapes of data |
-| JWT (httpOnly-free, Bearer header) | Server sessions | Stateless, simple for two roles | Need instant token revocation |
+| JWT (Bearer header) | Server sessions, httpOnly cookies | Stateless, simple for two roles | Need instant token revocation |
 | Jest + Supertest | Vitest, Mocha | Standard for Express APIs | n/a |
 | Vite + React Router | Next.js | The brief allows plain React + a router; lighter on a weak laptop | SEO/SSR needed |
 
@@ -70,7 +69,8 @@ erDiagram
     ObjectId teslaId
     string pickupZone
     string corridor
-    int seatsAvailable "0..capacity"
+    int seatCapacity "copied from the Tesla"
+    int seatsAvailable "0..seatCapacity"
     string status "ACCEPTED | DRIVER_ARRIVED | STARTED | COMPLETED | CANCELLED"
     date startedAt
     date completedAt
@@ -202,5 +202,24 @@ At larger scale: shard/partition by zone, use idempotency keys on booking reques
 
 ## 9. Scope for the MVP
 
-In: auth, ride request, matching, pooling, per-passenger fares, driver flow, history, cancellation, tests, Docker, deployment.
+In: auth, ride request, matching, pooling, per-passenger fares, driver flow, history, cancellation, tests, deployment. (Docker is not included in v1.0.0; see the README's known limitations.)
 Out: ratings, real maps, real payments, real-time sockets.
+
+## 10. Changes made while building
+
+The implementation follows this design. Where it differs or adds detail, it is recorded here so the document and the code agree.
+
+- **Pool stores `seatCapacity`** (copied from the Tesla) so releasing seats can never push `seatsAvailable` above capacity.
+- **One active booking per passenger** (partial unique index), and a booking asks for **1 to 3 seats**.
+- **How pools are created.** A pool opens when a driver accepts a waiting request. After that, new requests that match the pool join it automatically, and the driver can also add waiting requests that fit.
+- **Statuses.** Pool: ACCEPTED, DRIVER_ARRIVED, STARTED, COMPLETED, CANCELLED. The allowed moves live in one table (`server/src/constants/transitions.js`). Booking statuses follow the pool. A passenger can cancel before STARTED.
+- **Empty pools close.** When the last passenger leaves, the pool is cancelled so the Tesla is free again.
+- **Fares.** Recalculated whenever membership changes while the pool is open. Frozen at STARTED, with a final calculation made after the bookings move to STARTED (so a passenger who cancelled a moment earlier cannot leave a stale discount).
+- **Driver cancels before STARTED.** Passengers go back to REQUESTED at their solo fare and are offered to other open pools.
+- **TeslaPay.** The wallet is charged at completion. If the balance is too low, the booking is switched to cash. New accounts start with 100000 paisa (1000 taka).
+- **Audit trail.** Every status change writes a `RideEvent`. Passengers can read the timeline of their own ride.
+- **Distances.** The full zone-to-zone table is in `server/src/config/zones.js`. Banani to Mohakhali is 3 km and Banani to Gulshan 1 is 1 km.
+- **Real-time.** Polling every 4 seconds, as planned.
+- **Environments.** Production uses its own database (`dhaka_tesla_pool_prod`). Tests use a separate database whose name must end in `_test`. `npm run seed` resets the story cast and removes leftover rides, pools and events.
+- **Deployment.** Vercel (static client, forwards `/api` to the API), Render (API), Atlas (database).
+- **Scaling.** See `docs/SCALING.md`.
